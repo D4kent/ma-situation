@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ma situation</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1016;color:#EEF0F6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+form{width:min(360px,90vw);background:#161922;border:1px solid #2A2F3D;border-radius:20px;padding:28px}
+h1{margin:0 0 6px;font-size:24px}p{margin:0 0 18px;color:#9AA1B6;font-size:14.5px}
+input[type=password]{width:100%;box-sizing:border-box;background:#0E1016;border:1px solid #2A2F3D;border-radius:12px;padding:12px 14px;color:#EEF0F6;font:inherit}
+input[type=password]:focus{outline:2px solid #14B8A6;border-color:transparent}
+label{display:flex;gap:8px;align-items:center;color:#9AA1B6;font-size:14px;margin:12px 0 16px}
+button{width:100%;border:0;border-radius:12px;padding:12px;background:#14B8A6;color:#04201C;font:inherit;font-weight:700;cursor:pointer}
+#err{color:#FF6B81;font-size:14px;min-height:20px;margin-top:10px}
+</style>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <h1>🔒 Ma situation</h1>
+  <p>Page privée et chiffrée. Entre ton mot de passe pour l'ouvrir.</p>
+  <input type="password" id="mdp" placeholder="Mot de passe" autocomplete="current-password" autofocus>
+  <label><input type="checkbox" id="garder"> Rester connecté sur cet appareil</label>
+  <button type="submit" id="go">Ouvrir</button>
+  <div id="err" role="alert"></div>
+</form>
+<script>
+const P = /*PAQUET*/null;
+const de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function ouvrir(mdp){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']);
+  const cle = await crypto.subtle.deriveKey({name:'PBKDF2', salt:de64(P.s), iterations:P.n, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const clair = await crypto.subtle.decrypt({name:'AES-GCM', iv:de64(P.i)}, cle, de64(P.c));
+  return new TextDecoder().decode(clair);
+}
+async function essayer(mdp, garder){
+  const html = await ouvrir(mdp);
+  try { if(garder) localStorage.setItem('ms-mdp', mdp); } catch(e){}
+  const h = location.hash; document.open(); document.write(html); document.close();
+  if(h) location.hash = h;
+}
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault(); const b=document.getElementById('go'), err=document.getElementById('err');
+  b.disabled=true; b.textContent='Ouverture…'; err.textContent='';
+  try { await essayer(document.getElementById('mdp').value, document.getElementById('garder').checked); }
+  catch(x){ err.textContent='Mot de passe incorrect.'; b.disabled=false; b.textContent='Ouvrir'; }
+};
+try { const m=localStorage.getItem('ms-mdp'); if(m) essayer(m,true).catch(()=>localStorage.removeItem('ms-mdp')); } catch(e){}
+</script>
+</body>
+</html>
