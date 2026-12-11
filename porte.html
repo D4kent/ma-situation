@@ -33,17 +33,37 @@ button{width:100%;border:0;border-radius:12px;padding:12px;background:#14B8A6;co
 <script>
 const P = /*PAQUET*/null;
 const de64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function ouvrir(mdp){
+// Dérive la clé AES à partir du mot de passe (PBKDF2, 600 000 tours)
+async function cleDepuis(mdp){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']);
-  const cle = await crypto.subtle.deriveKey({name:'PBKDF2', salt:de64(P.s), iterations:P.n, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:de64(P.s), iterations:P.n, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, true, ['decrypt']);
+}
+async function dechiffrer(cle){
   const clair = await crypto.subtle.decrypt({name:'AES-GCM', iv:de64(P.i)}, cle, de64(P.c));
   return new TextDecoder().decode(clair);
 }
+// La page déchiffrée s'affiche dans un cadre plein écran (iframe) : elle garde ainsi ses propres variables
+function afficher(html){
+  const h=location.hash, f=document.createElement('iframe');
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016';
+  f.title='Ma situation';
+  f.onload=()=>{ try{ if(h) f.contentWindow.location.hash=h; f.contentWindow.addEventListener('hashchange',()=>history.replaceState(null,'',f.contentWindow.location.hash)); f.contentWindow.focus(); }catch(e){} };
+  f.srcdoc=html; document.body.innerHTML=''; document.body.appendChild(f); document.title='Ma situation';
+}
+// « Rester connecté » garde la clé (jamais le mot de passe), liée à cette version de la page
 async function essayer(mdp, garder){
-  const html = await ouvrir(mdp);
-  try { if(garder) localStorage.setItem('ms-mdp', mdp); } catch(e){}
-  const h = location.hash; document.open(); document.write(html); document.close();
-  if(h) location.hash = h;
+  const cle = await cleDepuis(mdp);
+  const html = await dechiffrer(cle);
+  try {
+    localStorage.removeItem('ms-mdp');
+    if(garder){ const brut=new Uint8Array(await crypto.subtle.exportKey('raw', cle)); localStorage.setItem('ms-cle', JSON.stringify({s:P.s, k:btoa(String.fromCharCode(...brut))})); }
+  } catch(e){}
+  afficher(html);
+}
+async function reprendre(){
+  const g=JSON.parse(localStorage.getItem('ms-cle')||'null'); if(!g || g.s!==P.s) return;
+  const cle=await crypto.subtle.importKey('raw', de64(g.k), 'AES-GCM', false, ['decrypt']);
+  afficher(await dechiffrer(cle));
 }
 document.getElementById('f').onsubmit = async e => {
   e.preventDefault(); const b=document.getElementById('go'), err=document.getElementById('err');
@@ -51,7 +71,7 @@ document.getElementById('f').onsubmit = async e => {
   try { await essayer(document.getElementById('mdp').value, document.getElementById('garder').checked); }
   catch(x){ err.textContent='Mot de passe incorrect.'; b.disabled=false; b.textContent='Ouvrir'; }
 };
-try { const m=localStorage.getItem('ms-mdp'); if(m) essayer(m,true).catch(()=>localStorage.removeItem('ms-mdp')); } catch(e){}
+try { localStorage.removeItem('ms-mdp'); reprendre().catch(()=>localStorage.removeItem('ms-cle')); } catch(e){}
 </script>
 </body>
 </html>
