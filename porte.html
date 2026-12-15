@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#0E1016">
-<title>Ma situation</title>
+<title>Franciscalité</title>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E1016;color:#EEF0F6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 form{width:min(360px,90vw);background:#161922;border:1px solid #2A2F3D;border-radius:20px;padding:28px}
@@ -24,7 +24,7 @@ button{width:100%;border:0;border-radius:12px;padding:12px;background:#14B8A6;co
 </head>
 <body>
 <form id="f" autocomplete="on">
-  <h1>🔒 Ma situation</h1>
+  <h1>🔒 Franciscalité</h1>
   <p>Page privée et chiffrée. Entre ton mot de passe pour l'ouvrir.</p>
   <input type="password" id="mdp" placeholder="Mot de passe" autocomplete="current-password" autofocus>
   <label><input type="checkbox" id="garder"> Rester connecté sur cet appareil</label>
@@ -47,9 +47,9 @@ async function dechiffrer(cle){
 function afficher(html){
   const h=location.hash, f=document.createElement('iframe');
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016';
-  f.title='Ma situation';
+  f.title='Franciscalité';
   f.onload=()=>{ try{ if(h) f.contentWindow.location.hash=h; f.contentWindow.addEventListener('hashchange',()=>history.replaceState(null,'',f.contentWindow.location.hash)); f.contentWindow.focus(); }catch(e){} };
-  f.srcdoc=html; document.body.innerHTML=''; document.body.appendChild(f); document.title='Ma situation';
+  f.srcdoc=html; document.body.innerHTML=''; document.body.appendChild(f); document.title='Franciscalité';
 }
 // « Rester connecté » garde la clé (jamais le mot de passe), liée à cette version de la page
 async function essayer(mdp, garder){
