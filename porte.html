@@ -49,7 +49,8 @@ function afficher(html){
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016';
   f.title='Franciscalité';
   f.onload=()=>{ try{ if(h) f.contentWindow.location.hash=h; f.contentWindow.addEventListener('hashchange',()=>history.replaceState(null,'',f.contentWindow.location.hash)); f.contentWindow.focus(); }catch(e){} };
-  f.srcdoc=html; document.body.innerHTML=''; document.body.appendChild(f); document.title='Franciscalité';
+  // Cadre chargé depuis un « blob » (et pas srcdoc) : il garde l'adresse https://d4kent.github.io, exigée par la connexion Google
+  f.src=URL.createObjectURL(new Blob([html],{type:'text/html'})); document.body.innerHTML=''; document.body.appendChild(f); document.title='Franciscalité';
 }
 // « Rester connecté » garde la clé (jamais le mot de passe), liée à cette version de la page
 async function essayer(mdp, garder){
